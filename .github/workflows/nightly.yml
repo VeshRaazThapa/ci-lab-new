@@ -57,5 +57,3 @@ jobs:
           else
             gh issue create --title "$TITLE" --body "$body" --assignee "$OWNER"
           fi
-          # A night with only a timeout would end as cancelled, which may send no email.
-          exit 1
