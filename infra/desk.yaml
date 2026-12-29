@@ -1,0 +1,12 @@
+# The released backend on the desk computer. See README.md in this folder.
+name: tool-library
+services:
+  backend:
+    image: ghcr.io/veshraazthapa/ci-lab-new/backend:${BACKEND_TAG:-prod}
+    pull_policy: always
+    restart: unless-stopped
+    ports: ["127.0.0.1:8000:8000"]
+    # The health check is logged every 10 seconds.
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

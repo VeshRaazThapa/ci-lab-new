@@ -1,6 +1,7 @@
 name: CD develop
 
-# Full suite of each changed part after a merge. No deploy yet.
+# Full suite of each changed part after a merge. Dev exists only here: the backend image is built,
+# started, health-checked and thrown away.
 on:
   push:
     branches: [develop]
@@ -66,3 +67,15 @@ jobs:
     needs: changes
     if: needs.changes.outputs.notifier == 'true'
     uses: ./.github/workflows/ci-notifier.yml
+
+  image:
+    needs: [changes, backend]
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag backend:check backend
+      - run: backend/check-image.sh backend:check

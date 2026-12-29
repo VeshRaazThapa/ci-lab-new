@@ -1,7 +1,10 @@
 name: CD main
 
-# Every check for every part on a release PR. No deploy yet, so nothing runs after the merge.
+# Every check for every part on a release PR, and again after the merge, because main requires no
+# checks. After the merge it then publishes the backend image that the desk computer fetches.
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
     # edited: a PR moved to another base branch. Title and body edits rerun too, because a
@@ -22,3 +25,63 @@ jobs:
 
   notifier:
     uses: ./.github/workflows/ci-notifier.yml
+
+  publish:
+    needs: [backend, frontend, notifier]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/veshraazthapa/ci-lab-new/backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # CI must never create the package: a first publish from a public repo could make it public,
+      # and that can't be undone. infra/README.md says how to create it as private.
+      - name: The package exists and is private
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          anonymous=$(curl -sS -o /dev/null -w '%{http_code}' \
+            "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE#ghcr.io/}:pull")
+          # ghcr.io denies with 401 or 403, also for a package that doesn't exist.
+          if [ "$anonymous" != 401 ] && [ "$anonymous" != 403 ]; then
+            echo "::error::Expected 401 or 403 for a pull without login, got $anonymous. Is the package public? Nothing published."
+            exit 1
+          fi
+          echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          if ! docker manifest inspect "$IMAGE:bootstrap" >/dev/null; then
+            echo "::error::Can't read $IMAGE:bootstrap. Create the package first: infra/README.md. Nothing published."
+            exit 1
+          fi
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build and health-check both platforms
+        run: |
+          for platform in linux/amd64 linux/arm64; do
+            docker buildx build --platform "$platform" --load --tag backend:check backend
+            backend/check-image.sh --platform "$platform" backend:check
+          done
+      # No concurrency group: it would cancel a waiting release. A SHA tag is written once, and prod
+      # moves only while this commit is main's head, so runs can finish in any order.
+      - name: Publish
+        run: |
+          if found=$(docker manifest inspect "$IMAGE:$GITHUB_SHA" 2>&1); then
+            echo "$IMAGE:$GITHUB_SHA is already published, not rebuilt."
+          elif [ "$found" = "manifest unknown" ]; then
+            docker buildx build --platform linux/amd64,linux/arm64 --tag "$IMAGE:$GITHUB_SHA" --push backend
+          else
+            echo "::error::Can't tell whether $IMAGE:$GITHUB_SHA exists: $found"
+            exit 1
+          fi
+          head=$(git ls-remote --exit-code origin refs/heads/main)
+          if [ "${head%%[[:space:]]*}" = "$GITHUB_SHA" ]; then
+            docker buildx imagetools create --tag "$IMAGE:prod" "$IMAGE:$GITHUB_SHA"
+          else
+            echo "::warning::main has moved past $GITHUB_SHA: prod stays."
+          fi

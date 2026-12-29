@@ -45,7 +45,7 @@ does not replace it.
 | `notifier` | Printing one reminder for each loan due tomorrow |
 | `contracts` | The rules text and the JSON values file |
 | `fixtures` | Example loans that both test suites read |
-| `infra` | Setup for running and, later, hosting the app |
+| `infra` | Setup for running the app, and for updating the desk computer |
 | `.github/workflows` | CI on GitHub Actions |
 | `docs` | Plans, specs and decisions |
 
@@ -101,7 +101,7 @@ sequenceDiagram
 | Reminders | Node 24 script (`notifier`) that prints | Chosen in raw intent |
 | Database | None in phase 1: loans in backend memory. PostgreSQL 19 later, no phase | User's choice; PostgreSQL from raw intent |
 | Code hosting | GitHub, public repository | Chosen in raw intent |
-| App hosting | None chosen | Raw intent |
+| App hosting | The desk computer; releases come as a private image from GitHub's container registry | User's choice |
 
 Branches: work goes into `develop`; a release goes from `develop` to `main`.
 
@@ -118,6 +118,7 @@ Branches: work goes into `develop`; a release goes from `develop` to `main`.
 - [Current major versions, with Node 24](decisions/2026-12-29-pinned-major-versions.md)
 - [Backend PRs run the full backend suite](decisions/2026-12-29-full-backend-suite-on-prs.md)
 - [Failing CI blocks a merge into develop](decisions/2026-12-29-failing-ci-blocks-develop.md)
+- [Releases reach the desk computer as a private image, fetched by hand](decisions/2026-12-29-deploy-image-to-desk-computer.md)
 
 **CI**
 
@@ -127,7 +128,8 @@ Branches: work goes into `develop`; a release goes from `develop` to `main`.
   full suite. A change in `contracts` or `fixtures` runs the tests of both apps. The full set runs
   before a deploy.
 - `notifier` has no tests yet, so CI only lints it. The test step is added with its first test.
-- After a merge into `develop`: the changed parts run their checks again, with the full suite.
+- After a merge into `develop`: the changed parts run their checks again, with the full suite. For the
+  backend, CI then builds its image, checks that it starts healthy and throws it away.
 - A PR into `develop` can't be merged while its checks fail: `develop` requires the one check
   `ci-ok`, with no bypass, so every change goes through a PR. The PR need not be up to date with
   `develop`.
@@ -138,7 +140,9 @@ Branches: work goes into `develop`; a release goes from `develop` to `main`.
   once E2E tests are written. Until then nothing runs E2E, also not before a release.
 - Nightly E2E: none. No scheduled or automatic run covers all E2E tests.
 - PRs into an epic branch: no checks. They run once, when the epic branch goes to `develop`.
-- Deploys: later. Until then someone installs each new version on the desk computer by hand.
+- Deploys: after a merge into `main`, all checks run again, then CI publishes the backend image.
+  Someone [updates the desk computer by hand](../infra/README.md), which deletes the loans in memory.
+  There is no lasting dev environment. The frontend and `notifier` are installed by hand.
 
 ## 6. Data model
 
@@ -184,3 +188,4 @@ None.
 ## Changelog
 
 - 2026-12-29: failing checks now block a merge into `develop` (tl-d2s).
+- 2026-12-29: CI publishes the backend image for the desk computer (tl-c8g).
