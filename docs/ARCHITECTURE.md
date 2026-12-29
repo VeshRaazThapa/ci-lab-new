@@ -131,8 +131,8 @@ Branches: work goes into `develop`; a release goes from `develop` to `main`.
   failing checks can still be merged.
 - PR into `main`: all checks and every unit test, for all parts, without E2E. Once E2E exists, someone
   checks the last E2E result by hand.
-- E2E tests: after a merge into `develop`, only for the parts that changed. Not set up yet: the tests
-  and their workflow wait for a separate QA bead. Until then nothing runs E2E, also not before a release.
+- E2E tests: after a merge into `develop`, only for the parts that changed. Not set up yet: it starts
+  once E2E tests are written. Until then nothing runs E2E, also not before a release.
 - Nightly E2E: none. No scheduled or automatic run covers all E2E tests.
 - PRs into an epic branch: no checks. They run once, when the epic branch goes to `develop`.
 - Deploys: later. Until then someone installs each new version on the desk computer by hand.

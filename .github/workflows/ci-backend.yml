@@ -3,7 +3,9 @@ name: CI backend
 on:
   pull_request:
     branches: [develop]
-    types: [opened, synchronize, reopened, ready_for_review]
+    # edited: a PR moved to another base branch. Title and body edits rerun too, because a
+    # skipped job would replace an earlier failed result on the same commit.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
     paths:
       - "**"
       - "!frontend/**"
@@ -22,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
-      group: ci-backend-${{ github.ref }}
+      group: ci-backend-${{ github.event_name == 'push' && github.sha || github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     defaults:
       run:
@@ -33,6 +35,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.14.0"
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
       - run: uv sync --locked

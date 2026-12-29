@@ -3,7 +3,9 @@ name: CI notifier
 on:
   pull_request:
     branches: [develop]
-    types: [opened, synchronize, reopened, ready_for_review]
+    # edited: a PR moved to another base branch. Title and body edits rerun too, because a
+    # skipped job would replace an earlier failed result on the same commit.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
     paths:
       - "**"
       - "!backend/**"
@@ -24,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
-      group: ci-notifier-${{ github.ref }}
+      group: ci-notifier-${{ github.event_name == 'push' && github.sha || github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     defaults:
       run:
