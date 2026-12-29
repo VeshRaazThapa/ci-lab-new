@@ -1,0 +1,60 @@
+name: Nightly
+
+# Every test suite on develop, every night. A new suite inside an area goes in that area's ci-*.yml.
+# A new workflow of tests gets a job here and a place in report's `needs`.
+on:
+  schedule:
+    # GitHub mails a failed run to whoever last changed this line or re-enabled the workflow. It
+    # also switches the schedule off after 60 days without repository activity.
+    - cron: "17 2 * * *"
+      timezone: Asia/Kathmandu
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    uses: ./.github/workflows/ci-backend.yml
+
+  frontend:
+    uses: ./.github/workflows/ci-frontend.yml
+    with:
+      suite: full
+
+  notifier:
+    uses: ./.github/workflows/ci-notifier.yml
+
+  # One open issue collects the failures. It is public: link the run, never copy log output.
+  report:
+    needs: [backend, frontend, notifier]
+    # A job that hits its timeout ends as cancelled, so that counts too. If nothing else failed, the
+    # run ends as cancelled and GitHub may send no email: the issue reports it. Cancelling the whole
+    # run reports nothing.
+    if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: nightly-report
+    permissions:
+      issues: write
+    steps:
+      - name: Open the issue, or comment on the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: Nightly tests failed
+        run: |
+          failed=$(jq -r '[to_entries[] | select(.value.result != "success") | "\(.key) (\(.value.result))"] | join(", ")' <<<"$NEEDS")
+          body="Failed: $failed"$'\n'"Run: $RUN"
+          # Only an issue this workflow opened: anyone can open one with the same title.
+          open=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "$TITLE" --body "$body" --assignee "$OWNER"
+          fi

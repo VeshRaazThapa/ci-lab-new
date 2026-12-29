@@ -13,9 +13,10 @@ part of this.
 > **An update deletes all loans in memory.** Run it when the desk is closed, with the paper book up
 > to date.
 
-In a checkout of the repository:
+In a checkout of the repository, on `main`:
 
 ```sh
+git switch main && git pull
 docker compose -f infra/desk.yaml up -d --wait
 ```
 
@@ -64,9 +65,14 @@ Keep the `bootstrap` tag: CI checks for it before each publish.
 
 ## Set up once: the desk computer
 
-1. Install Docker Engine 28 or newer, with Compose, and clone the repository. Older engines let
-   other computers on the same network segment reach ports published to `127.0.0.1`. Check with
-   `docker version` (the **Server** version).
+1. Install Docker Engine 28 or newer, with Compose. Older engines let other computers on the same network
+   segment reach ports published to `127.0.0.1`. Check with `docker version` (the **Server**
+   version). Then clone the `main` branch: the default branch, `develop`, has unreleased files.
+
+   ```sh
+   git clone --branch main https://github.com/VeshRaazThapa/ci-lab-new.git
+   ```
+
 2. Create a [classic token with only `read:packages`](https://github.com/settings/tokens/new?scopes=read:packages&description=tool-library-desk-computer).
    This is the narrowest token GitHub's registry accepts (it does not take fine-grained tokens), and
    it can read every package your account can read. Give it an expiry of one year and note the date.
@@ -84,7 +90,7 @@ Keep the `bootstrap` tag: CI checks for it before each publish.
 
    ```sh
    docker compose -f infra/compose.yaml stop backend
-   docker compose -f infra/compose.yaml up -d frontend
+   docker compose -f infra/compose.yaml up -d --build frontend
    ```
 
 5. Run the update command above.

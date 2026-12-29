@@ -114,7 +114,8 @@ Branches: work goes into `develop`; a release goes from `develop` to `main`.
 - [The app accepts connections only from the computer it runs on](decisions/2026-12-29-desk-computer-only.md)
 - [The volunteer types the member and the tool for each loan](decisions/2026-12-29-names-typed-for-each-loan.md)
 - [CI runs on GitHub Actions](decisions/2026-12-29-github-actions-for-ci.md)
-- [E2E tests run after a merge, only for changed parts, with no nightly run](decisions/2026-12-29-e2e-after-merge-no-nightly-run.md)
+- [E2E tests run after a merge, only for changed parts, with no nightly run](decisions/2026-12-29-e2e-after-merge-no-nightly-run.md) (superseded)
+- [Every test suite also runs at night on develop](decisions/2026-12-29-nightly-run-of-every-suite.md)
 - [Current major versions, with Node 24](decisions/2026-12-29-pinned-major-versions.md)
 - [Backend PRs run the full backend suite](decisions/2026-12-29-full-backend-suite-on-prs.md)
 - [Failing CI blocks a merge into develop](decisions/2026-12-29-failing-ci-blocks-develop.md)
@@ -138,7 +139,19 @@ Branches: work goes into `develop`; a release goes from `develop` to `main`.
   checks the last E2E result by hand.
 - E2E tests: after a merge into `develop`, only for the parts that changed. Not set up yet: it starts
   once E2E tests are written. Until then nothing runs E2E, also not before a release.
-- Nightly E2E: none. No scheduled or automatic run covers all E2E tests.
+- Nightly: at 02:17 Nepal time, `nightly.yml` checks every part of `develop` with the full suites,
+  changed or not. Today that is the backend and frontend unit tests, and lint and type checks;
+  `notifier` is only linted. It does not build the backend image and does not test `main`.
+- A new test step in a `ci-<area>.yml` is part of the nightly run. A new test workflow, such as E2E,
+  gets a job in `nightly.yml` and a place in the `needs` of its `report` job. No E2E runs at night yet,
+  as there are no E2E tests.
+- A failed night: GitHub's email, and one issue assigned to the repository owner, with a link to the
+  run and the failed parts. Later failures comment on it until it is closed. A night where a part
+  only times out is reported by the issue, and maybe not by GitHub's failed-run email, because the run
+  ends as cancelled. Cancelling a whole run reports nothing.
+- GitHub switches the schedule off after 60 days without repository activity, and then nothing runs or
+  reports. Turn it on again in the Actions tab, or with `gh workflow enable nightly.yml`. Whoever does
+  that gets the failure emails from then on, as does whoever last changes the schedule line.
 - PRs into an epic branch: no checks. They run once, when the epic branch goes to `develop`.
 - Deploys: after a merge into `main`, all checks run again, then CI publishes the backend image.
   Someone [updates the desk computer by hand](../infra/README.md), which deletes the loans in memory.
