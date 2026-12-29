@@ -23,5 +23,3 @@ A volunteer sees in seconds who has a tool. A late fee is always the same for th
 - Work goes into `develop`; a release goes from `develop` to `main`.
 - Code is hosted on GitHub, in a public repository. No hosting for the app has been chosen.
 - Out of scope: payments, accounts with passwords, a phone app.
-
-Trial line.
