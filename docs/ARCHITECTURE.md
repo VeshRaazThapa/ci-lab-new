@@ -46,6 +46,7 @@ does not replace it.
 | `contracts` | The rules text and the JSON values file |
 | `fixtures` | Example loans that both test suites read |
 | `infra` | Setup for running and, later, hosting the app |
+| `.github/workflows` | CI on GitHub Actions |
 | `docs` | Plans, specs and decisions |
 
 **Actors.** A volunteer sees who has a tool, lends a tool, takes it back and reads the printed
@@ -115,18 +116,23 @@ Branches: work goes into `develop`; a release goes from `develop` to `main`.
 - [CI runs on GitHub Actions](decisions/2026-12-29-github-actions-for-ci.md)
 - [E2E tests run after a merge, only for changed parts, with no nightly run](decisions/2026-12-29-e2e-after-merge-no-nightly-run.md)
 - [Current major versions, with Node 24](decisions/2026-12-29-pinned-major-versions.md)
+- [Backend PRs run the full backend suite](decisions/2026-12-29-full-backend-suite-on-prs.md)
 
 **CI**
 
 - Provider: GitHub Actions.
 - Lint, type and unit checks: when a PR is ready for review and on each later change, not on drafts.
-- Unit tests on a PR: only tests related to the changed files. A change in `contracts` or `fixtures`
-  runs the tests of both apps. The full set runs before a deploy.
+- Unit tests on a PR: the frontend runs only tests related to the changed files; the backend runs its
+  full suite. A change in `contracts` or `fixtures` runs the tests of both apps. The full set runs
+  before a deploy.
+- `notifier` has no tests yet, so CI only lints it. The test step is added with its first test.
+- After a merge into `develop`: the changed parts run their checks again, with the full suite.
 - Failing checks do not block a merge into `develop`: they are shown, and people decide. A PR with
   failing checks can still be merged.
-- PR into `main`: all checks and every unit test, for all parts, without E2E. Someone checks the last
-  E2E result by hand.
-- E2E tests: after a merge into `develop`, only for the parts that changed.
+- PR into `main`: all checks and every unit test, for all parts, without E2E. Once E2E exists, someone
+  checks the last E2E result by hand.
+- E2E tests: after a merge into `develop`, only for the parts that changed. Not set up yet: it starts
+  once E2E tests are written. Until then nothing runs E2E, also not before a release.
 - Nightly E2E: none. No scheduled or automatic run covers all E2E tests.
 - PRs into an epic branch: no checks. They run once, when the epic branch goes to `develop`.
 - Deploys: later. Until then someone installs each new version on the desk computer by hand.

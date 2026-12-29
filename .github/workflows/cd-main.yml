@@ -1,0 +1,24 @@
+name: CD main
+
+# Every check for every part on a release PR. No deploy yet, so nothing runs after the merge.
+on:
+  pull_request:
+    branches: [main]
+    # edited: a PR moved to another base branch. Title and body edits rerun too, because a
+    # skipped job would replace an earlier failed result on the same commit.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    uses: ./.github/workflows/ci-backend.yml
+
+  frontend:
+    uses: ./.github/workflows/ci-frontend.yml
+    with:
+      suite: full
+
+  notifier:
+    uses: ./.github/workflows/ci-notifier.yml

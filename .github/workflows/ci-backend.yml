@@ -1,0 +1,45 @@
+name: CI backend
+
+on:
+  pull_request:
+    branches: [develop]
+    # edited: a PR moved to another base branch. Title and body edits rerun too, because a
+    # skipped job would replace an earlier failed result on the same commit.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+    paths:
+      - "**"
+      - "!frontend/**"
+      - "!notifier/**"
+      - "!infra/**"
+      - "!docs/**"
+      - "!**.md"
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: ci-backend-${{ github.event_name == 'push' && github.sha || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --locked
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync mypy
+      - run: uv run --no-sync pytest

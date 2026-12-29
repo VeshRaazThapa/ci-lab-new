@@ -1,0 +1,68 @@
+name: CI frontend
+
+on:
+  pull_request:
+    branches: [develop]
+    # edited: a PR moved to another base branch. Title and body edits rerun too, because a
+    # skipped job would replace an earlier failed result on the same commit.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+    paths:
+      - "**"
+      - "!backend/**"
+      - "!notifier/**"
+      - "!infra/**"
+      - "!docs/**"
+      - "!**.md"
+  workflow_call:
+    inputs:
+      suite:
+        description: "related or full"
+        type: string
+        default: related
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: ci-frontend-${{ github.event_name == 'push' && github.sha || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Unit tests
+        env:
+          SUITE: ${{ inputs.suite }}
+        run: |
+          # Related tests only when every change the frontend can see is an added or edited
+          # TypeScript file in src/ or tests/. Anything else runs the full suite.
+          changed=""
+          if [ "$SUITE" != "full" ]; then
+            changed=$(git diff --name-status --no-renames HEAD^1 HEAD -- ':/' \
+              ':(top,exclude)backend' ':(top,exclude)notifier' ':(top,exclude)infra' \
+              ':(top,exclude)docs' ':(top,exclude,glob)**/*.md')
+          fi
+          if [ "$SUITE" = "full" ] || grep -qvE $'^([AM]\tfrontend/(src|tests)/.*\\.tsx?)?$' <<<"$changed"; then
+            echo "Full suite"
+            npm test
+          else
+            echo "Related tests"
+            npm test -- --changed HEAD^1 --passWithNoTests
+          fi

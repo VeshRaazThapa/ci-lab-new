@@ -1,0 +1,68 @@
+name: CD develop
+
+# Full suite of each changed part after a merge. No deploy yet.
+on:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      notifier: ${{ steps.filter.outputs.notifier }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          # Keep these lists the same as the paths in the ci-*.yml files.
+          predicate-quantifier: every
+          filters: |
+            backend:
+              - '**'
+              - '!frontend/**'
+              - '!notifier/**'
+              - '!infra/**'
+              - '!docs/**'
+              - '!**/*.md'
+            frontend:
+              - '**'
+              - '!backend/**'
+              - '!notifier/**'
+              - '!infra/**'
+              - '!docs/**'
+              - '!**/*.md'
+            notifier:
+              - '**'
+              - '!backend/**'
+              - '!frontend/**'
+              - '!contracts/**'
+              - '!fixtures/**'
+              - '!infra/**'
+              - '!docs/**'
+              - '!**/*.md'
+
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    uses: ./.github/workflows/ci-backend.yml
+
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    uses: ./.github/workflows/ci-frontend.yml
+    with:
+      suite: full
+
+  notifier:
+    needs: changes
+    if: needs.changes.outputs.notifier == 'true'
+    uses: ./.github/workflows/ci-notifier.yml
