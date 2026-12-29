@@ -3,8 +3,9 @@
 # Usage: check-image.sh [docker run options] IMAGE
 set -eu
 
-container=$(docker run --detach "$@")
+container=$(docker create "$@")
 trap 'docker rm --force "$container" >/dev/null' EXIT
+docker start "$container" >/dev/null
 
 seconds=0
 while [ "$seconds" -lt 90 ]; do

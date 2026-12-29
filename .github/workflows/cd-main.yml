@@ -14,11 +14,6 @@ on:
 permissions:
   contents: read
 
-# Release runs don't overlap. A re-run of an older one is stopped from moving prod in Publish.
-concurrency:
-  group: cd-main-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   backend:
     uses: ./.github/workflows/ci-backend.yml
@@ -72,13 +67,21 @@ jobs:
             docker buildx build --platform "$platform" --load --tag backend:check backend
             backend/check-image.sh --platform "$platform" backend:check
           done
+      # No concurrency group: it would cancel a waiting release. A SHA tag is written once, and prod
+      # moves only while this commit is main's head, so runs can finish in any order.
       - name: Publish
         run: |
-          head=$(git ls-remote --exit-code origin refs/heads/main)
-          tags=(--tag "$IMAGE:$GITHUB_SHA")
-          if [ "${head%%[[:space:]]*}" = "$GITHUB_SHA" ]; then
-            tags+=(--tag "$IMAGE:prod")
+          if found=$(docker manifest inspect "$IMAGE:$GITHUB_SHA" 2>&1); then
+            echo "$IMAGE:$GITHUB_SHA is already published, not rebuilt."
+          elif [ "$found" = "manifest unknown" ]; then
+            docker buildx build --platform linux/amd64,linux/arm64 --tag "$IMAGE:$GITHUB_SHA" --push backend
           else
-            echo "::warning::main has moved past $GITHUB_SHA: publishing its SHA tag only, prod stays."
+            echo "::error::Can't tell whether $IMAGE:$GITHUB_SHA exists: $found"
+            exit 1
           fi
-          docker buildx build --platform linux/amd64,linux/arm64 "${tags[@]}" --push backend
+          head=$(git ls-remote --exit-code origin refs/heads/main)
+          if [ "${head%%[[:space:]]*}" = "$GITHUB_SHA" ]; then
+            docker buildx imagetools create --tag "$IMAGE:prod" "$IMAGE:$GITHUB_SHA"
+          else
+            echo "::warning::main has moved past $GITHUB_SHA: prod stays."
+          fi

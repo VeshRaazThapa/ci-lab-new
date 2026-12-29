@@ -19,13 +19,19 @@ In a checkout of the repository:
 docker compose -f infra/desk.yaml up -d --wait
 ```
 
-It fetches the newest `prod` image, restarts the backend if the image changed and waits until it is
-healthy. If it reports an unhealthy backend, the old one is already gone: go back to an earlier
+It fetches the newest `prod` image and waits until the backend is healthy. Every release is a new
+image, also one that changes only the frontend, so it restarts the backend. If it reports an unhealthy backend, the old one is already gone: go back to an earlier
 version with its commit SHA, listed on the package page:
 
 ```sh
 BACKEND_TAG=<commit sha> docker compose -f infra/desk.yaml up -d --wait
 ```
+
+## A release that did not reach `prod`
+
+`prod` moves only for the newest commit on `main`. If release B is merged while release A is still
+running, and B then fails its checks, `prod` stays on the release before A. Fix B and release again,
+or install A with the command above and A's commit SHA.
 
 ## Set up once: create the private package
 
