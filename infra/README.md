@@ -37,10 +37,12 @@ private again.
    that expires in 7 days. Use that link: ticking the box by hand also ticks `repo`.
 2. Push a placeholder from an empty folder:
 
+   When `docker login` asks for a password, paste the token.
+
    ```sh
    echo placeholder > note.txt
    printf 'FROM scratch\nCOPY note.txt /\n' > Dockerfile
-   docker login ghcr.io --username VeshRaazThapa   # paste the token when asked for a password
+   docker login ghcr.io --username VeshRaazThapa
    docker build --tag ghcr.io/veshraazthapa/ci-lab-new/backend:bootstrap .
    docker push ghcr.io/veshraazthapa/ci-lab-new/backend:bootstrap
    docker logout ghcr.io
@@ -56,7 +58,9 @@ Keep the `bootstrap` tag: CI checks for it before each publish.
 
 ## Set up once: the desk computer
 
-1. Install Docker with Compose and clone the repository.
+1. Install Docker Engine 28 or newer, with Compose, and clone the repository. Older engines let
+   other computers on the same network segment reach ports published to `127.0.0.1`. Check with
+   `docker version` (the **Server** version).
 2. Create a [classic token with only `read:packages`](https://github.com/settings/tokens/new?scopes=read:packages&description=tool-library-desk-computer).
    This is the narrowest token GitHub's registry accepts (it does not take fine-grained tokens), and
    it can read every package your account can read. Give it an expiry of one year and note the date.
@@ -69,7 +73,15 @@ Keep the `bootstrap` tag: CI checks for it before each publish.
    Docker Desktop keeps it in the system keychain. Docker Engine on Linux writes it unencrypted to
    `~/.docker/config.json`, unless a credential helper is set up. Don't put it in a file in the
    repository.
-4. Run the update command above.
+4. If this computer already runs the app from `compose.yaml`, stop its backend, which holds port
+   8000. **This deletes its loans in memory.** Keep only the frontend from that file:
+
+   ```sh
+   docker compose -f infra/compose.yaml stop backend
+   docker compose -f infra/compose.yaml up -d frontend
+   ```
+
+5. Run the update command above.
 
 When the token expires, updates fail at the fetch. The running backend keeps running. Create a new
 token and log in again.

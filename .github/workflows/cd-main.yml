@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 
-# Releases run one at a time, so an older one can't move the prod tag back after a newer one.
+# Release runs don't overlap. A re-run of an older one is stopped from moving prod in Publish.
 concurrency:
   group: cd-main-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -54,8 +54,9 @@ jobs:
         run: |
           anonymous=$(curl -sS -o /dev/null -w '%{http_code}' \
             "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE#ghcr.io/}:pull")
-          if [ "$anonymous" != 403 ]; then
-            echo "::error::Expected 403 for a pull without login, got $anonymous. Is the package public? Nothing published."
+          # ghcr.io denies with 401 or 403, also for a package that doesn't exist.
+          if [ "$anonymous" != 401 ] && [ "$anonymous" != 403 ]; then
+            echo "::error::Expected 401 or 403 for a pull without login, got $anonymous. Is the package public? Nothing published."
             exit 1
           fi
           echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
@@ -73,5 +74,11 @@ jobs:
           done
       - name: Publish
         run: |
-          docker buildx build --platform linux/amd64,linux/arm64 \
-            --tag "$IMAGE:$GITHUB_SHA" --tag "$IMAGE:prod" --push backend
+          head=$(git ls-remote --exit-code origin refs/heads/main)
+          tags=(--tag "$IMAGE:$GITHUB_SHA")
+          if [ "${head%%[[:space:]]*}" = "$GITHUB_SHA" ]; then
+            tags+=(--tag "$IMAGE:prod")
+          else
+            echo "::warning::main has moved past $GITHUB_SHA: publishing its SHA tag only, prod stays."
+          fi
+          docker buildx build --platform linux/amd64,linux/arm64 "${tags[@]}" --push backend
