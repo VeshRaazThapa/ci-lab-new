@@ -1,0 +1,22 @@
+name: CD main
+
+# Every check for every part on a release PR. No deploy yet, so nothing runs after the merge.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    uses: ./.github/workflows/ci-backend.yml
+
+  frontend:
+    uses: ./.github/workflows/ci-frontend.yml
+    with:
+      suite: full
+
+  notifier:
+    uses: ./.github/workflows/ci-notifier.yml
