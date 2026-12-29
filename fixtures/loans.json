@@ -1,0 +1,5 @@
+[
+  { "name": "returned on time", "borrowed": "2026-03-01", "returned": "2026-03-10", "feeCents": 0 },
+  { "name": "returned on the last day", "borrowed": "2026-03-01", "returned": "2026-03-15", "feeCents": 0 },
+  { "name": "three days late", "borrowed": "2026-03-01", "returned": "2026-03-18", "feeCents": 150 }
+]
