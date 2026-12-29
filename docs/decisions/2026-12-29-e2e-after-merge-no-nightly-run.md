@@ -1,6 +1,6 @@
 ---
 date: 2026-12-29
-status: accepted
+status: superseded by 2026-12-29-nightly-run-of-every-suite.md
 bead: -
 ---
 # E2E tests run after a merge, only for changed parts, with no nightly run

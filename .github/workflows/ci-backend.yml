@@ -1,6 +1,6 @@
 name: CI backend
 
-# Called by ci.yml (PRs into develop), cd-develop.yml and cd-main.yml.
+# Called by ci.yml (PRs into develop), cd-develop.yml, cd-main.yml and nightly.yml.
 on:
   workflow_call:
 
