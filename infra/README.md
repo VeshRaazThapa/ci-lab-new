@@ -1,0 +1,75 @@
+# Running and updating the tool library
+
+`compose.yaml` builds and runs the app from a checkout. `desk.yaml` runs the released backend on the
+desk computer. Both accept connections only from the computer they run on.
+
+After a merge into `main`, CI publishes the backend as a private image,
+`ghcr.io/veshraazthapa/ci-lab-new/backend`, tagged `prod` and with the commit SHA. **Nothing on the
+desk computer changes until someone runs the update command.** The frontend and the notifier are not
+part of this.
+
+## Update the desk computer
+
+> **An update deletes all loans in memory.** Run it when the desk is closed, with the paper book up
+> to date.
+
+In a checkout of the repository:
+
+```sh
+docker compose -f infra/desk.yaml up -d --wait
+```
+
+It fetches the newest `prod` image, restarts the backend if the image changed and waits until it is
+healthy. If it reports an unhealthy backend, the old one is already gone: go back to an earlier
+version with its commit SHA, listed on the package page:
+
+```sh
+BACKEND_TAG=<commit sha> docker compose -f infra/desk.yaml up -d --wait
+```
+
+## Set up once: create the private package
+
+Do this before the first release, on any computer with Docker. CI refuses to publish until it is
+done, because a package that CI creates itself might be public, and a public package can't be made
+private again.
+
+1. Create a [classic token with `write:packages`](https://github.com/settings/tokens/new?scopes=write:packages&description=tool-library-bootstrap)
+   that expires in 7 days. Use that link: ticking the box by hand also ticks `repo`.
+2. Push a placeholder from an empty folder:
+
+   ```sh
+   echo placeholder > note.txt
+   printf 'FROM scratch\nCOPY note.txt /\n' > Dockerfile
+   docker login ghcr.io --username VeshRaazThapa   # paste the token when asked for a password
+   docker build --tag ghcr.io/veshraazthapa/ci-lab-new/backend:bootstrap .
+   docker push ghcr.io/veshraazthapa/ci-lab-new/backend:bootstrap
+   docker logout ghcr.io
+   ```
+
+3. [Delete the token](https://github.com/settings/tokens).
+4. Open the new package from your profile's **Packages** tab and check that it says **Private**. If it
+   says Public, stop and delete the package.
+5. In **Package settings** → **Manage Actions access**, add the `ci-lab-new` repository with the role
+   **Write**.
+
+Keep the `bootstrap` tag: CI checks for it before each publish.
+
+## Set up once: the desk computer
+
+1. Install Docker with Compose and clone the repository.
+2. Create a [classic token with only `read:packages`](https://github.com/settings/tokens/new?scopes=read:packages&description=tool-library-desk-computer).
+   This is the narrowest token GitHub's registry accepts (it does not take fine-grained tokens), and
+   it can read every package your account can read. Give it an expiry of one year and note the date.
+3. Log in once and paste the token when asked for a password:
+
+   ```sh
+   docker login ghcr.io --username VeshRaazThapa
+   ```
+
+   Docker Desktop keeps it in the system keychain. Docker Engine on Linux writes it unencrypted to
+   `~/.docker/config.json`, unless a credential helper is set up. Don't put it in a file in the
+   repository.
+4. Run the update command above.
+
+When the token expires, updates fail at the fetch. The running backend keeps running. Create a new
+token and log in again.
