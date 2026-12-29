@@ -12,7 +12,8 @@ stay hidden. The user has now asked for every suite to run each night. This repl
 on `develop` at 02:17 Nepal time, also with no new commits. A failure is reported by GitHub's email
 and by one issue assigned to the repository owner; later failures comment on the open issue. The
 issue holds only the run link and the failed parts, because the repository is public. The user chose
-all of this, and test suites only: no image build.
+all of this, and test suites only: no image build. After reporting, the `report` job fails on purpose:
+a run in which a job only timed out ends as cancelled, and GitHub may send no email for that.
 
 Still true from the earlier record: E2E tests run after a merge into `develop`, only for the parts
 that changed, and a release PR into `main` does not wait for them. Once E2E tests exist, the nightly
