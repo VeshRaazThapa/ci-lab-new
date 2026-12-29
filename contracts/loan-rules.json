@@ -1,5 +1,5 @@
 {
+  "lateFeePerDayCents": 50,
   "maxLoanDays": 14,
-  "maxOpenLoans": 3,
-  "lateFeePerDayCents": 50
+  "maxOpenLoans": 3
 }
