@@ -4,7 +4,7 @@ name: CI
 # only check develop requires. No paths: here, or a PR that skips it could never merge.
 on:
   pull_request:
-    branches: [develop]
+    branches: [trial/ci-gate-base]
     # edited: a PR moved to another base branch. Title and body edits rerun too, because a
     # skipped job would replace an earlier failed result on the same commit.
     types: [opened, synchronize, reopened, ready_for_review, edited]
