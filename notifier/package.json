@@ -1,0 +1,16 @@
+{
+  "name": "tool-library-notifier",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "start": "node remind.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,32 @@
+name: CI notifier
+
+# Called by ci.yml (PRs into develop), cd-develop.yml and cd-main.yml.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  notifier:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: ci-notifier-${{ github.event_name == 'push' && github.sha || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    defaults:
+      run:
+        working-directory: notifier
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: notifier/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      # No test step yet: notifier has no tests. Add `npm test` with the first one.
