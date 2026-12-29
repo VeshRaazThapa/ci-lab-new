@@ -21,4 +21,6 @@ user chose: no bypass list, no up-to-date requirement, and `main` left as it is.
 **Consequences** — Nobody can push straight to `develop`; in an emergency an admin disables the
 ruleset. Two PRs that pass alone can still break `develop` together, which shows after the merge. A
 draft PR shows a failed `ci-ok` until it is ready. A red release PR into `main` can still be merged.
-The ruleset is a repository setting, not a file in this repository.
+The ruleset is a repository setting, not a file in this repository. A PR runs its own copy of the
+workflow files, so one that edits them can turn its own `ci-ok` green and merge with no approval:
+"no bypass list" does not protect against that, only reading the diff does.
