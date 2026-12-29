@@ -23,7 +23,7 @@ jobs:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
-          # Keep these lists the same as the paths in the ci-*.yml files.
+          # Keep these lists the same as the ones in ci.yml.
           predicate-quantifier: every
           filters: |
             backend:

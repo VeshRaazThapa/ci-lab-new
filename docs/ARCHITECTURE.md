@@ -117,6 +117,7 @@ Branches: work goes into `develop`; a release goes from `develop` to `main`.
 - [E2E tests run after a merge, only for changed parts, with no nightly run](decisions/2026-12-29-e2e-after-merge-no-nightly-run.md)
 - [Current major versions, with Node 24](decisions/2026-12-29-pinned-major-versions.md)
 - [Backend PRs run the full backend suite](decisions/2026-12-29-full-backend-suite-on-prs.md)
+- [Failing CI blocks a merge into develop](decisions/2026-12-29-failing-ci-blocks-develop.md)
 
 **CI**
 
@@ -127,8 +128,10 @@ Branches: work goes into `develop`; a release goes from `develop` to `main`.
   before a deploy.
 - `notifier` has no tests yet, so CI only lints it. The test step is added with its first test.
 - After a merge into `develop`: the changed parts run their checks again, with the full suite.
-- Failing checks do not block a merge into `develop`: they are shown, and people decide. A PR with
-  failing checks can still be merged.
+- A PR into `develop` can't be merged while its checks fail: `develop` requires the one check
+  `ci-ok`, with no bypass, so every change goes through a PR. The PR need not be up to date with
+  `develop`.
+- A release PR into `main` is not blocked: it can still be merged with failing checks.
 - PR into `main`: all checks and every unit test, for all parts, without E2E. Once E2E exists, someone
   checks the last E2E result by hand.
 - E2E tests: after a merge into `develop`, only for the parts that changed. Not set up yet: it starts
@@ -180,4 +183,4 @@ None.
 
 ## Changelog
 
-No amendments yet.
+- 2026-12-29: failing checks now block a merge into `develop` (tl-d2s).

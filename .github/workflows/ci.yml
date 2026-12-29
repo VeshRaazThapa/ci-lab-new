@@ -1,0 +1,91 @@
+name: CI
+
+# The one workflow that PRs into develop start. It runs the changed areas and ends in `ci-ok`, the
+# only check develop requires. No paths: here, or a PR that skips it could never merge.
+on:
+  pull_request:
+    branches: [develop]
+    # edited: a PR moved to another base branch. Title and body edits rerun too, because a
+    # skipped job would replace an earlier failed result on the same commit.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+
+# One run per PR at a time. A new event cancels the older run, and the new one starts only after it
+# ends, so the older run can't cancel the newer jobs and its ci-ok is never the latest result.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      notifier: ${{ steps.filter.outputs.notifier }}
+    steps:
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          # Keep these lists the same as the ones in cd-develop.yml.
+          predicate-quantifier: every
+          filters: |
+            backend:
+              - '**'
+              - '!frontend/**'
+              - '!notifier/**'
+              - '!infra/**'
+              - '!docs/**'
+              - '!**/*.md'
+            frontend:
+              - '**'
+              - '!backend/**'
+              - '!notifier/**'
+              - '!infra/**'
+              - '!docs/**'
+              - '!**/*.md'
+            notifier:
+              - '**'
+              - '!backend/**'
+              - '!frontend/**'
+              - '!contracts/**'
+              - '!fixtures/**'
+              - '!infra/**'
+              - '!docs/**'
+              - '!**/*.md'
+
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    uses: ./.github/workflows/ci-backend.yml
+
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    uses: ./.github/workflows/ci-frontend.yml
+
+  notifier:
+    needs: changes
+    if: needs.changes.outputs.notifier == 'true'
+    uses: ./.github/workflows/ci-notifier.yml
+
+  # An area that didn't need to run is fine. A draft is not: nothing was tested.
+  ci-ok:
+    needs: [changes, backend, frontend, notifier]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every needed check passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          BROKEN: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "changes: $CHANGES, an area failed or was cancelled: $BROKEN"
+          [ "$CHANGES" = success ] && [ "$BROKEN" = false ]
