@@ -146,8 +146,9 @@ Branches: work goes into `develop`; a release goes from `develop` to `main`.
   gets a job in `nightly.yml` and a place in the `needs` of its `report` job. No E2E runs at night yet,
   as there are no E2E tests.
 - A failed night: GitHub's email, and one issue assigned to the repository owner, with a link to the
-  run and the failed parts. Later failures comment on it until it is closed. Cancelling a whole run
-  reports nothing.
+  run and the failed parts. Later failures comment on it until it is closed. A night where a part
+  only times out is reported by the issue, and maybe not by GitHub's failed-run email, because the run
+  ends as cancelled. Cancelling a whole run reports nothing.
 - GitHub switches the schedule off after 60 days without repository activity, and then nothing runs or
   reports. Turn it on again in the Actions tab, or with `gh workflow enable nightly.yml`. Whoever does
   that gets the failure emails from then on, as does whoever last changes the schedule line.

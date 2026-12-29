@@ -27,5 +27,6 @@ run includes all of them.
   document that this restarts the 60 days.
 
 **Consequences** — A broken tool, runner or date-dependent test shows within a day. `main` is not
-checked between releases. GitHub switches the schedule off after 60 days without repository activity;
+checked between releases. A night where a part only times out ends as cancelled, so GitHub may send
+no failed-run email; the issue still reports it. The user chose to leave this. GitHub switches the schedule off after 60 days without repository activity;
 someone must turn it on again. The `report` job is the only one that can write issues.

@@ -28,8 +28,9 @@ jobs:
   # One open issue collects the failures. It is public: link the run, never copy log output.
   report:
     needs: [backend, frontend, notifier]
-    # A job that hits its timeout ends as cancelled, so that counts too. Cancelling the whole run
-    # reports nothing.
+    # A job that hits its timeout ends as cancelled, so that counts too. If nothing else failed, the
+    # run ends as cancelled and GitHub may send no email: the issue reports it. Cancelling the whole
+    # run reports nothing.
     if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
