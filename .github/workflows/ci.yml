@@ -12,6 +12,12 @@ on:
 permissions:
   contents: read
 
+# One run per PR at a time. A new event cancels the older run, and the new one starts only after it
+# ends, so the older run can't cancel the newer jobs and its ci-ok is never the latest result.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   changes:
     if: ${{ !github.event.pull_request.draft }}
