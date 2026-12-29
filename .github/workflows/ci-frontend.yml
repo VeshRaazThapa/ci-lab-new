@@ -1,18 +1,7 @@
 name: CI frontend
 
+# Called by ci.yml (PRs into develop), cd-develop.yml and cd-main.yml.
 on:
-  pull_request:
-    branches: [develop]
-    # edited: a PR moved to another base branch. Title and body edits rerun too, because a
-    # skipped job would replace an earlier failed result on the same commit.
-    types: [opened, synchronize, reopened, ready_for_review, edited]
-    paths:
-      - "**"
-      - "!backend/**"
-      - "!notifier/**"
-      - "!infra/**"
-      - "!docs/**"
-      - "!**.md"
   workflow_call:
     inputs:
       suite:
